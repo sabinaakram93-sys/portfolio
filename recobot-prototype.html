@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>RecoBot — Interactive Prototype</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Source+Serif+4:opsz,wght@8..60,600;700&family=Inter:wght@400;500;600;700;800&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root{ --ink:#1A1712; --muted:#7c756a; --accent:#B0532B; --line:#E4DED1; --bg:#F4F2EC;
+    --chat:#1c1c20; --botb:#2c2c33; --usrb:#2f6bf6; --ava:#e07a54; --bartxt:#8b8b93; }
+  *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent;}
+  body{ font-family:'Inter',sans-serif; background:var(--bg); color:var(--ink); min-height:100vh; padding:34px 16px 60px; }
+  .intro{ text-align:center; max-width:560px; margin:0 auto 20px; }
+  .intro .badge{ font-family:'IBM Plex Mono',monospace; font-size:.68rem; letter-spacing:.14em; text-transform:uppercase; color:var(--accent); background:#fff; border:1px solid var(--line); padding:6px 13px; border-radius:100px; }
+  .intro h1{ font-size:1.5rem; font-weight:800; margin:14px 0 6px; }
+  .intro p{ color:var(--muted); font-size:.92rem; }
+  .toggle{ display:flex; justify-content:center; gap:8px; margin:0 auto 16px; }
+  .toggle button{ border:1px solid var(--line); background:#fff; color:var(--ink); font-size:.82rem; font-weight:600; padding:8px 18px; border-radius:100px; cursor:pointer; font-family:inherit; }
+  .toggle button.on{ background:var(--ink); color:#fff; border-color:var(--ink); }
+
+  .phone{ max-width:400px; margin:0 auto; background:#000; border-radius:40px; padding:11px; box-shadow:0 40px 70px -34px rgba(26,23,18,.6); }
+  .screen{ background:var(--chat); border-radius:30px; overflow:hidden; height:640px; display:flex; flex-direction:column; }
+  .msgs{ flex:1; overflow-y:auto; padding:20px 14px; display:flex; flex-direction:column; gap:14px; }
+  .msgs::-webkit-scrollbar{ width:0; }
+  .row{ display:flex; gap:9px; align-items:flex-end; max-width:88%; animation:pop .25s ease; }
+  @keyframes pop{ from{opacity:0; transform:translateY(6px);} to{opacity:1; transform:translateY(0);} }
+  .row.bot{ align-self:flex-start; } .row.usr{ align-self:flex-end; }
+  .av{ width:30px; height:30px; border-radius:50%; background:var(--ava); flex-shrink:0; display:flex; align-items:center; justify-content:center; }
+  .av svg{ width:16px; height:16px; }
+  .bub{ font-size:.9rem; line-height:1.45; padding:11px 14px; border-radius:16px; }
+  .bub.bot{ background:var(--botb); color:#e9e7e3; border-bottom-left-radius:5px; }
+  .bub.usr{ background:var(--usrb); color:#fff; border-bottom-right-radius:5px; }
+  .sys{ align-self:center; text-align:center; font-size:.78rem; color:#b9b7c2; background:rgba(255,255,255,.06); border:1px solid rgba(255,255,255,.1); border-radius:12px; padding:10px 14px; max-width:92%; }
+  .typing{ display:flex; gap:9px; align-items:flex-end; align-self:flex-start; }
+  .tb{ background:var(--botb); border-radius:16px; border-bottom-left-radius:5px; padding:14px; display:flex; gap:5px; }
+  .tb i{ width:7px; height:7px; border-radius:50%; background:#77777f; animation:bl 1s infinite; } .tb i:nth-child(2){animation-delay:.2s;} .tb i:nth-child(3){animation-delay:.4s;}
+  @keyframes bl{ 0%,100%{opacity:.3;} 50%{opacity:1;} }
+
+  .chips{ display:flex; flex-wrap:wrap; gap:7px; padding:0 14px 10px; }
+  .chip{ border:1px solid rgba(255,255,255,.25); color:#e9e7e3; background:transparent; border-radius:100px; padding:7px 13px; font-size:.8rem; cursor:pointer; font-family:inherit; }
+  .chip:hover{ background:rgba(255,255,255,.1); }
+  .bar{ border-top:1px solid #303038; background:#232329; padding:11px 12px; display:flex; align-items:center; gap:10px; }
+  .bar svg{ width:20px; height:20px; stroke:var(--bartxt); fill:none; stroke-width:1.8; flex-shrink:0; }
+  .bar input{ flex:1; background:transparent; border:none; outline:none; color:#e9e7e3; font-size:.88rem; font-family:inherit; }
+  .bar input::placeholder{ color:#6d6d76; }
+  .cap{ text-align:center; font-family:'IBM Plex Mono',monospace; font-size:.72rem; color:var(--muted); margin-top:18px; }
+  .restart{ display:block; margin:10px auto 0; background:none; border:none; color:var(--muted); font-size:.74rem; font-family:'IBM Plex Mono',monospace; cursor:pointer; text-decoration:underline; }
+</style>
+<style>
+.pf-side{ position:fixed; top:0; left:0; width:214px; height:100vh; background:#1A1712; color:#fff; padding:24px 16px; overflow-y:auto; box-sizing:border-box; display:flex; flex-direction:column; z-index:2000; font-family:'Inter',system-ui,sans-serif; }
+.pf-side *{ box-sizing:border-box; }
+.pf-side .pf-logo{ width:40px; height:40px; border-radius:50%; background:#B0532B; color:#1A1712; display:flex; align-items:center; justify-content:center; font-family:'Source Serif 4',Georgia,serif; font-weight:700; font-size:1rem; text-decoration:none; margin-bottom:10px; }
+.pf-side .pf-role{ color:rgba(255,255,255,.62); font-size:.66rem; font-family:'IBM Plex Mono',monospace; line-height:1.5; margin-bottom:18px; }
+.pf-side .pf-menu{ display:flex; flex-direction:column; }
+.pf-side .pf-menu a{ color:rgba(255,255,255,.72); text-decoration:none; padding:6px 10px; border-radius:6px; font-family:'Source Serif 4',Georgia,serif; font-size:.78rem; border:none; }
+.pf-side .pf-menu a:hover{ background:rgba(255,255,255,.08); color:#fff; }
+.pf-side .pf-menu a.cur{ color:#B0532B; font-weight:600; border-left:2px solid #B0532B; border-radius:0; }
+body.pf-has-side{ padding-left:214px; }
+.site-contact{ border-top:1px solid #E4DED1; margin:40px 0 0; padding:26px 40px 22px; background:#F4F2EC; width:100%; box-sizing:border-box; }
+.site-contact .sc-h{ font-family:'Source Serif 4',Georgia,serif; font-weight:600; font-size:1.3rem; color:#1A1712; margin:0 0 6px; }
+.site-contact .sc-open{ color:#7c756a; font-size:.92rem; max-width:62ch; margin:0 0 14px; font-family:'Inter',sans-serif; }
+.site-contact .sc-icons{ display:flex; gap:16px; margin-bottom:14px; }
+.site-contact .sc-icons a{ border:none; }
+.site-contact .sc-icons svg{ width:22px; height:22px; fill:#1A1712; display:block; }
+.site-contact .sc-icons a:hover svg{ fill:#B0532B; }
+.site-contact .sc-note{ font-family:'IBM Plex Mono',monospace; font-size:.72rem; color:#7c756a; }
+@media (max-width:900px){ .pf-side{ position:static; width:auto; height:auto; } body.pf-has-side{ padding-left:0; } }
+</style>
+</head>
+<body class="pf-has-side">
+<aside class="pf-side">
+  <a class="pf-logo" href="index.html">SA</a>
+  <div class="pf-role">Human-Centered AI &amp; UX Researcher</div>
+  <nav class="pf-menu">
+    <a href="index.html">About</a>
+    <a href="education.html">Education</a>
+    <a href="experience.html">Experience</a>
+    <a href="skills.html">Skills &amp; Expertise</a>
+    <a href="projects.html">Case Studies / Project Demos</a>
+    <a href="publications.html">Publications</a>
+    <a href="demos.html" class="cur">Interactive Demo Lab</a>
+    <a href="talks.html">Talks &amp; Conferences</a>
+    <a href="service.html">Service &amp; Outreach</a>
+  </nav>
+</aside>
+  <div class="intro">
+    <span class="badge">Interactive Prototype</span>
+    <h1>RecoBot</h1>
+    <p>A working recreation of my recruitment chatbot. Switch between the <b>casual</b> and <b>formal</b> styles, the same two the study compared, and run the interview.</p>
+  </div>
+  <div class="toggle">
+    <button id="tCasual" class="on" onclick="setStyle('casual')">Casual</button>
+    <button id="tFormal" onclick="setStyle('formal')">Formal</button>
+  </div>
+
+  <div class="phone"><div class="screen">
+    <div class="msgs" id="msgs"></div>
+    <div class="chips" id="chips"></div>
+    <div class="bar">
+      <svg viewBox="0 0 24 24"><path d="M21 11.5l-8.5 8.5a5 5 0 01-7-7l8.5-8.5a3.3 3.3 0 014.7 4.7L10 17.6a1.6 1.6 0 01-2.3-2.3l7.8-7.8"/></svg>
+      <input id="inp" placeholder="Message" onkeydown="if(event.key==='Enter')sendText()">
+      <svg viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0014 0M12 18v3"/></svg>
+    </div>
+  </div></div>
+  <button class="restart" onclick="start()">↺ Restart conversation</button>
+  <div class="cap">Recreated for portfolio purposes; the original is confidential to the recruitment partner it was built for.</div>
+  
+
+<script>
+  let style='casual', step=0, ctx={};
+  const M=document.getElementById('msgs'), C=document.getElementById('chips'), INP=document.getElementById('inp');
+  const SPARK='<svg viewBox="0 0 24 24"><path d="M12 2l1.7 6.3L20 10l-6.3 1.7L12 18l-1.7-6.3L4 10l6.3-1.7z" fill="#fff"/></svg>';
+  const roles={ Technology:['UX / HCI','Software Engineering','Data Science'], Healthcare:['Clinical','Health Research','Administration'],
+    Finance:['Analyst','Accounting','Advisory'], Education:['Teaching','Curriculum','Ed-Tech'] };
+
+  function scriptFor(step){
+    const cas = style==='casual';
+    if(step===0) return { bot: cas ? ["Hey there! 👋 I'm RecoBot. I'd love to help you find a role that fits.","Which field are you into?"] : ["Welcome to RecoBot.","Please select your field of interest to begin."], chips:['Technology','Healthcare','Finance','Education'] };
+    if(step===1) return { bot: cas ? [`Awesome, ${ctx.field} it is! 🙌 What kind of role are you after?`] : [`Noted: ${ctx.field}. Which specific role are you pursuing?`], chips: roles[ctx.field]||[], text:true };
+    if(step===2) return { bot: cas ? [`Nice, ${ctx.role} is a great path! How much experience do you have?`] : [`Understood: ${ctx.role}. What is your level of experience?`], chips:['Less than 2 years','2–5 years','5+ years'] };
+    if(step===3) return { bot: cas ? ["Cool! Any tools or methods you love working with? Pick a few or type your own."] : ["Please indicate the tools or methodologies you prefer."], chips:['Figma','Python','Agile','Research methods'], text:true };
+    if(step===4) return { bot: cas ? ["Perfect, thank you so much for sharing! 🎉 I've got a clear picture, I'll line up roles that suit you. Good luck out there, you've got this!"] : ["Thank you. Your profile has been recorded. Suitable roles will be shared shortly. We appreciate your time."], end:true };
+    return {bot:[]};
+  }
+  function botBubble(text){ const r=document.createElement('div'); r.className='row bot'; r.innerHTML='<div class="av">'+SPARK+'</div><div class="bub bot">'+text+'</div>'; M.appendChild(r); M.scrollTop=M.scrollHeight; }
+  function usrBubble(text){ const r=document.createElement('div'); r.className='row usr'; r.innerHTML='<div class="bub usr">'+text+'</div>'; M.appendChild(r); M.scrollTop=M.scrollHeight; }
+  function sysBubble(text){ const d=document.createElement('div'); d.className='sys'; d.innerHTML=text; M.appendChild(d); M.scrollTop=M.scrollHeight; }
+  function typing(){ const t=document.createElement('div'); t.className='typing'; t.id='typing'; t.innerHTML='<div class="av">'+SPARK+'</div><div class="tb"><i></i><i></i><i></i></div>'; M.appendChild(t); M.scrollTop=M.scrollHeight; }
+  function untyping(){ const t=document.getElementById('typing'); if(t)t.remove(); }
+
+  function renderChips(list,text){ C.innerHTML=''; (list||[]).forEach(x=>{ const b=document.createElement('button'); b.className='chip'; b.textContent=x; b.onclick=()=>choose(x); C.appendChild(b); }); INP.disabled = !(text || !(list&&list.length)); INP.placeholder = INP.disabled ? 'Tap an option above' : 'Message'; INP.value=''; }
+  function botTurn(){ const s=scriptFor(step); let i=0;
+    (function next(){ if(i>=s.bot.length){ if(s.end){ setTimeout(()=>{ sysBubble("🔬 In the study, job seekers and recruiters saw RecoBot in <b>both</b> styles. Switch the style above and run it again to feel the difference."); C.innerHTML=''; INP.disabled=true; INP.placeholder=''; },500); return; } renderChips(s.chips,s.text); return; }
+      typing(); setTimeout(()=>{ untyping(); botBubble(s.bot[i]); i++; next(); }, 640); })();
+  }
+  function advance(ans){ if(step===0)ctx.field=ans; else if(step===1)ctx.role=ans; else if(step===2)ctx.exp=ans; else if(step===3)ctx.tools=ans; step++; botTurn(); }
+  function choose(x){ usrBubble(x); C.innerHTML=''; INP.disabled=true; advance(x); }
+  function sendText(){ const v=INP.value.trim(); if(!v||INP.disabled) return; usrBubble(v); C.innerHTML=''; INP.disabled=true; advance(v); }
+  function setStyle(s){ style=s; document.getElementById('tCasual').classList.toggle('on',s==='casual'); document.getElementById('tFormal').classList.toggle('on',s==='formal'); start(); }
+  function start(){ step=0; ctx={}; M.innerHTML=''; C.innerHTML=''; botTurn(); }
+  start();
+</script>
+<footer class="site-contact">
+  <h2 class="sc-h">Contact</h2>
+  <p class="sc-open">Open to UX Researcher and research roles, in industry or academia, across HCI/UX and Human-Centered AI.</p>
+  <div class="sc-icons">
+    <a class="icon-link" href="mailto:sabina.akram93@gmail.com" aria-label="Email" title="Email"><svg viewBox="0 0 24 24"><path d="M2 4h20v16H2V4zm2 2.4V6h.01L12 12l7.99-6H4v.4zM4 8.24V18h16V8.24l-7.4 5.55a1 1 0 01-1.2 0L4 8.24z"/></svg></a>
+      <a class="icon-link" href="https://www.linkedin.com/in/sabina-akram-4a81a82b5/" target="_blank" rel="noopener" aria-label="LinkedIn" title="LinkedIn"><svg viewBox="0 0 24 24"><path d="M20.45 20.45h-3.56v-5.57c0-1.33-.02-3.04-1.85-3.04-1.85 0-2.14 1.45-2.14 2.94v5.67H9.34V9h3.41v1.56h.05c.48-.9 1.64-1.85 3.38-1.85 3.61 0 4.28 2.38 4.28 5.47v6.27zM5.34 7.43a2.07 2.07 0 11.02-4.14 2.07 2.07 0 01-.02 4.14zM7.12 20.45H3.56V9h3.56v11.45z"/></svg></a>
+      <a class="icon-link" href="https://scholar.google.it/citations?user=oQLPmzQAAAAJ&amp;hl=en" target="_blank" rel="noopener" aria-label="Google Scholar" title="Google Scholar"><svg viewBox="0 0 24 24"><path d="M12 3L1 9l11 6 9-4.91V17h2V9L12 3zm0 13.5L4.5 12.5V15.5c0 2.21 3.36 4 7.5 4s7.5-1.79 7.5-4v-3l-7.5 4z"/></svg></a>
+      <a class="icon-link" href="https://www.dropbox.com/scl/fi/iunfyuym7qgq5c319oc7s/Sabina_Akram_CV2026.pdf?rlkey=mj0akbofarl5u62cxw3u5yzgs&amp;st=3i12pxtq&amp;dl=0" target="_blank" rel="noopener" aria-label="CV (PDF)" title="CV (PDF)"><svg viewBox="0 0 24 24"><path d="M6 2h9l5 5v15H6V2zm8 1.5V8h4.5L14 3.5zM8 13h8v1.6H8V13zm0 3.2h8v1.6H8v-1.6zM8 9.8h4v1.6H8V9.8z"/></svg></a>
+  </div>
+  <div class="sc-note">Bari, Italy &middot; &copy; Sabina Akram</div>
+</footer>
+</body>
+</html>

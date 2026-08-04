@@ -1,0 +1,556 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>FAST Mentor App — Interactive Prototype</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --vio:#6d28d9; --vio2:#8b5cf6; --viod:#4c1d95; --violight:#f3effd;
+    --ink:#1e1b2e; --muted:#736d86; --line:#ece8f5; --card:#fff; --app:#faf8ff;
+    --gold:#e0a92e; --teal:#B0532B; --ok:#16a34a;
+  }
+  *{box-sizing:border-box; margin:0; padding:0; -webkit-tap-highlight-color:transparent;}
+  body{ font-family:'Inter',sans-serif; background:radial-gradient(1200px 700px at 50% -5%, #efe8ff 0%, #F4F2EC 45%, #f7f2e9 100%); color:var(--ink); min-height:100vh; display:flex; flex-direction:column; align-items:center; padding:34px 16px 60px; }
+  .intro{ text-align:center; max-width:520px; margin-bottom:24px; }
+  .intro .badge{ font-family:'IBM Plex Mono',monospace; font-size:.68rem; letter-spacing:.14em; text-transform:uppercase; color:var(--vio); background:#fff; border:1px solid var(--line); padding:6px 13px; border-radius:100px; }
+  .intro h1{ font-size:1.5rem; margin:14px 0 6px; font-weight:800; }
+  .intro p{ color:var(--muted); font-size:.92rem; }
+
+  /* device */
+  .device{ width:376px; max-width:96vw; height:770px; background:#0f0d17; border-radius:52px; padding:13px; box-shadow:0 40px 80px -24px rgba(76,29,149,.45), 0 0 0 2px #000 inset, 0 2px 6px rgba(0,0,0,.4); position:relative; }
+  .screen{ position:absolute; inset:13px; border-radius:40px; overflow:hidden; background:var(--app); }
+  .notch{ position:absolute; top:13px; left:50%; transform:translateX(-50%); width:150px; height:26px; background:#0f0d17; border-radius:0 0 18px 18px; z-index:60; }
+
+  /* status bar */
+  .statusbar{ height:44px; display:flex; align-items:center; justify-content:space-between; padding:0 24px 0 28px; font-size:.78rem; font-weight:600; position:relative; z-index:50; }
+  .statusbar.light{ color:#fff; } .statusbar.dark{ color:var(--ink); }
+  .statusbar .dots{ display:flex; gap:5px; align-items:center; }
+  .statusbar .bat{ width:22px; height:11px; border:1.5px solid currentColor; border-radius:3px; position:relative; opacity:.9; }
+  .statusbar .bat::after{ content:""; position:absolute; left:1px; top:1px; bottom:1px; width:70%; background:currentColor; border-radius:1px; }
+
+  /* app viewport */
+  .viewport{ position:absolute; inset:0; }
+  .page{ position:absolute; inset:0; display:none; flex-direction:column; animation:slide .28s ease; }
+  .page.active{ display:flex; }
+  @keyframes slide{ from{ opacity:0; transform:translateX(18px);} to{ opacity:1; transform:translateX(0);} }
+  .scroll{ flex:1; overflow-y:auto; -webkit-overflow-scrolling:touch; }
+  .scroll::-webkit-scrollbar{ display:none; }
+
+  /* generic app header (violet) */
+  .appbar{ background:linear-gradient(135deg,var(--vio) 0%, var(--viod) 100%); color:#fff; padding:6px 18px 20px; }
+  .appbar.tall{ padding-bottom:30px; }
+  .appbar .row{ display:flex; align-items:center; gap:12px; }
+  .appbar .back{ width:34px; height:34px; border-radius:50%; background:rgba(255,255,255,.16); display:flex; align-items:center; justify-content:center; cursor:pointer; font-size:1.1rem; }
+  .appbar h2{ font-size:1.15rem; font-weight:700; }
+  .appbar .sub{ font-size:.78rem; opacity:.85; margin-top:2px; }
+  .appbar .hearts{ margin-left:auto; display:flex; gap:8px; }
+  .appbar .ic{ width:34px; height:34px; border-radius:50%; background:rgba(255,255,255,.16); display:flex; align-items:center; justify-content:center; cursor:pointer; }
+
+  .body{ padding:16px 16px 90px; }
+  .sectlbl{ font-size:.72rem; font-family:'IBM Plex Mono',monospace; letter-spacing:.06em; text-transform:uppercase; color:var(--muted); margin:18px 4px 8px; }
+  .sectlbl:first-child{ margin-top:4px; }
+
+  .card{ background:var(--card); border:1px solid var(--line); border-radius:16px; padding:14px 15px; margin-bottom:11px; cursor:pointer; transition:transform .12s, box-shadow .12s; }
+  .card:active{ transform:scale(.985); }
+  .card.tap:hover{ box-shadow:0 8px 22px -12px rgba(109,40,217,.35); }
+  .card .t{ font-weight:600; font-size:.95rem; }
+  .card .d{ color:var(--muted); font-size:.82rem; margin-top:3px; }
+  .rowc{ display:flex; align-items:center; gap:12px; }
+  .chev{ margin-left:auto; color:#c9c2de; font-size:1.2rem; }
+
+  .avatar{ width:44px; height:44px; border-radius:50%; display:flex; align-items:center; justify-content:center; font-weight:700; color:#fff; flex-shrink:0; font-size:.95rem; }
+
+  .pill{ display:inline-block; font-size:.68rem; padding:3px 9px; border-radius:100px; font-weight:600; }
+  .pill.on{ background:#e7f6ee; color:var(--ok); } .pill.soon{ background:#fdf0d9; color:#a9791a; }
+  .pill.area{ background:var(--violight); color:var(--vio); margin:0 5px 5px 0; }
+
+  /* quick grid */
+  .qgrid{ display:grid; grid-template-columns:1fr 1fr; gap:11px; }
+  .q{ background:var(--card); border:1px solid var(--line); border-radius:16px; padding:15px; cursor:pointer; display:flex; flex-direction:column; gap:9px; }
+  .q:active{ transform:scale(.98); }
+  .q .qi{ width:40px; height:40px; border-radius:12px; display:flex; align-items:center; justify-content:center; }
+  .q .qt{ font-weight:600; font-size:.9rem; } .q .qd{ font-size:.75rem; color:var(--muted); }
+
+  /* event card */
+  .event{ display:flex; gap:12px; align-items:center; background:linear-gradient(120deg,#fff, #faf7ff); border:1px solid var(--line); border-radius:16px; padding:12px 14px; margin-bottom:10px; }
+  .datechip{ width:52px; height:56px; border-radius:12px; background:var(--vio); color:#fff; display:flex; flex-direction:column; align-items:center; justify-content:center; flex-shrink:0; }
+  .datechip .dd{ font-size:1.25rem; font-weight:800; line-height:1; } .datechip .mm{ font-size:.62rem; letter-spacing:.08em; opacity:.9; }
+
+  /* tabs (courses) */
+  .tabs{ display:flex; gap:6px; padding:14px 16px 0; background:var(--app); position:sticky; top:0; z-index:5; }
+  .tab{ flex:1; text-align:center; padding:9px 4px; font-size:.82rem; font-weight:600; color:var(--muted); border-radius:100px; cursor:pointer; }
+  .tab.sel{ background:var(--vio); color:#fff; }
+
+  /* download row */
+  .res{ display:flex; align-items:center; gap:11px; background:#fff; border:1px solid var(--line); border-radius:13px; padding:11px 13px; margin-bottom:9px; }
+  .res .fi{ width:36px; height:36px; border-radius:9px; background:var(--violight); color:var(--vio); display:flex; align-items:center; justify-content:center; font-size:.66rem; font-weight:700; }
+  .res .dl{ margin-left:auto; width:34px; height:34px; border-radius:50%; background:var(--vio); color:#fff; display:flex; align-items:center; justify-content:center; cursor:pointer; }
+
+  /* chat */
+  .chatwrap{ flex:1; display:flex; flex-direction:column; background:#f6f3fd; }
+  .msgs{ flex:1; overflow-y:auto; padding:16px; display:flex; flex-direction:column; gap:9px; }
+  .msgs::-webkit-scrollbar{ display:none; }
+  .bubble{ max-width:76%; padding:10px 13px; border-radius:16px; font-size:.86rem; line-height:1.4; }
+  .bubble.them{ background:#fff; border:1px solid var(--line); align-self:flex-start; border-bottom-left-radius:5px; }
+  .bubble.me{ background:var(--vio); color:#fff; align-self:flex-end; border-bottom-right-radius:5px; }
+  .chatin{ display:flex; gap:9px; padding:11px 13px; background:#fff; border-top:1px solid var(--line); }
+  .chatin input{ flex:1; border:1px solid var(--line); border-radius:100px; padding:11px 15px; font-size:.86rem; font-family:inherit; outline:none; }
+  .chatin input:focus{ border-color:var(--vio2); }
+  .chatin button{ width:42px; height:42px; border-radius:50%; border:none; background:var(--vio); color:#fff; font-size:1.1rem; cursor:pointer; }
+  .solved{ background:var(--violight); border:1px solid #e3d9fb; border-radius:13px; padding:11px 13px; margin:0 16px 10px; font-size:.82rem; color:var(--viod); cursor:pointer; }
+
+  /* bottom nav */
+  .tabbar{ position:absolute; left:0; right:0; bottom:0; height:70px; background:rgba(255,255,255,.92); backdrop-filter:blur(12px); border-top:1px solid var(--line); display:flex; z-index:40; padding-bottom:6px; }
+  .tabbar .nav{ flex:1; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:3px; color:#a49dbb; cursor:pointer; font-size:.64rem; font-weight:600; }
+  .tabbar .nav svg{ width:23px; height:23px; stroke:currentColor; fill:none; stroke-width:2; }
+  .tabbar .nav.sel{ color:var(--vio); }
+
+  /* splash */
+  #splash{ background:linear-gradient(160deg,#7c3aed 0%, #6d28d9 45%, #4c1d95 100%); color:#fff; align-items:center; justify-content:center; text-align:center; padding:0 34px; }
+  #splash .logo{ font-size:1.9rem; font-weight:800; letter-spacing:-.02em; }
+  #splash .ring{ width:150px; height:150px; border-radius:50%; background:rgba(255,255,255,.1); display:flex; align-items:center; justify-content:center; margin:8px auto 22px; font-size:4rem; }
+  #splash p{ opacity:.9; font-size:.92rem; margin-bottom:30px; max-width:26ch; }
+  .btn{ background:#fff; color:var(--vio); border:none; border-radius:100px; padding:15px 34px; font-size:.98rem; font-weight:700; cursor:pointer; font-family:inherit; box-shadow:0 12px 26px -10px rgba(0,0,0,.5); }
+  .btn.block{ width:100%; }
+  .btn.ghost{ background:var(--vio); color:#fff; }
+
+  /* login */
+  #login{ background:linear-gradient(160deg,#5b21b6, #3b1080); color:#fff; padding:0; }
+  #login .lc{ flex:1; display:flex; flex-direction:column; justify-content:center; padding:34px 30px; }
+  #login h2{ font-size:1.7rem; font-weight:800; }
+  #login .ls{ opacity:.8; font-size:.88rem; margin:6px 0 26px; }
+  #login .field{ background:rgba(255,255,255,.12); border:1px solid rgba(255,255,255,.22); border-radius:13px; padding:14px 16px; margin-bottom:13px; color:#fff; font-size:.9rem; }
+  #login .field::placeholder{ color:rgba(255,255,255,.6); }
+  #login .link{ text-align:center; margin-top:18px; font-size:.82rem; opacity:.85; }
+
+  .hint{ position:absolute; z-index:70; background:var(--ink); color:#fff; font-size:.72rem; padding:7px 12px; border-radius:9px; pointer-events:none; animation:pulse 1.6s infinite; }
+  @keyframes pulse{ 0%,100%{ transform:translateY(0); opacity:.95;} 50%{ transform:translateY(-5px); opacity:1;} }
+
+  .toast{ position:absolute; bottom:88px; left:50%; transform:translateX(-50%) translateY(20px); background:var(--ink); color:#fff; padding:11px 18px; border-radius:100px; font-size:.82rem; font-weight:500; opacity:0; transition:.3s; z-index:80; white-space:nowrap; }
+  .toast.show{ opacity:1; transform:translateX(-50%) translateY(0); }
+
+  .cap{ font-family:'IBM Plex Mono',monospace; font-size:.72rem; color:var(--muted); margin-top:20px; text-align:center; }
+</style>
+
+
+
+
+
+
+
+<style>
+.pf-side{ position:fixed; top:0; left:0; width:214px; height:100vh; background:#1A1712; color:#fff; padding:24px 16px; overflow-y:auto; box-sizing:border-box; display:flex; flex-direction:column; z-index:2000; font-family:'Inter',system-ui,sans-serif; }
+.pf-side *{ box-sizing:border-box; }
+.pf-side .pf-logo{ width:40px; height:40px; border-radius:50%; background:#B0532B; color:#1A1712; display:flex; align-items:center; justify-content:center; font-family:'Source Serif 4',Georgia,serif; font-weight:700; font-size:1rem; text-decoration:none; margin-bottom:10px; }
+.pf-side .pf-role{ color:rgba(255,255,255,.62); font-size:.66rem; font-family:'IBM Plex Mono',monospace; line-height:1.5; margin-bottom:18px; }
+.pf-side .pf-menu{ display:flex; flex-direction:column; }
+.pf-side .pf-menu a{ color:rgba(255,255,255,.72); text-decoration:none; padding:6px 10px; border-radius:6px; font-family:'Source Serif 4',Georgia,serif; font-size:.78rem; border:none; }
+.pf-side .pf-menu a:hover{ background:rgba(255,255,255,.08); color:#fff; }
+.pf-side .pf-menu a.cur{ color:#B0532B; font-weight:600; border-left:2px solid #B0532B; border-radius:0; }
+body.pf-has-side{ padding-left:214px; }
+.site-contact{ border-top:1px solid #E4DED1; margin:40px 0 0; padding:26px 40px 22px; background:#F4F2EC; width:100%; box-sizing:border-box; }
+.site-contact .sc-h{ font-family:'Source Serif 4',Georgia,serif; font-weight:600; font-size:1.3rem; color:#1A1712; margin:0 0 6px; }
+.site-contact .sc-open{ color:#7c756a; font-size:.92rem; max-width:62ch; margin:0 0 14px; font-family:'Inter',sans-serif; }
+.site-contact .sc-icons{ display:flex; gap:16px; margin-bottom:14px; }
+.site-contact .sc-icons a{ border:none; }
+.site-contact .sc-icons svg{ width:22px; height:22px; fill:#1A1712; display:block; }
+.site-contact .sc-icons a:hover svg{ fill:#B0532B; }
+.site-contact .sc-note{ font-family:'IBM Plex Mono',monospace; font-size:.72rem; color:#7c756a; }
+@media (max-width:900px){ .pf-side{ position:static; width:auto; height:auto; } body.pf-has-side{ padding-left:0; } }
+</style>
+</head>
+<body class="pf-has-side">
+<aside class="pf-side">
+  <a class="pf-logo" href="index.html">SA</a>
+  <div class="pf-role">Human-Centered AI &amp; UX Researcher</div>
+  <nav class="pf-menu">
+    <a href="index.html">About</a>
+    <a href="education.html">Education</a>
+    <a href="experience.html">Experience</a>
+    <a href="skills.html">Skills &amp; Expertise</a>
+    <a href="projects.html">Case Studies / Project Demos</a>
+    <a href="publications.html">Publications</a>
+    <a href="demos.html" class="cur">Interactive Demo Lab</a>
+    <a href="talks.html">Talks &amp; Conferences</a>
+    <a href="service.html">Service &amp; Outreach</a>
+  </nav>
+</aside>
+
+
+
+
+
+
+
+  <div class="intro">
+    <span class="badge">Interactive Prototype</span>
+    <h1>FAST Mentor App</h1>
+    <p>A clickable, high-fidelity prototype. Tap through onboarding, browse programs and courses, download resources, meet mentors, and chat, just like the real app.</p>
+  </div>
+
+  <div class="device">
+    <div class="notch"></div>
+    <div class="screen">
+      <div class="viewport" id="vp">
+
+        <!-- SPLASH -->
+        <div class="page active" id="splash">
+          <div class="statusbar light"><span>9:41</span><span class="dots"><span>5G</span><span class="bat"></span></span></div>
+          <div style="flex:1; display:flex; flex-direction:column; align-items:center; justify-content:center; text-align:center; padding:0 34px;">
+            <div class="ring">🎓</div>
+            <div class="logo">FAST Mentor</div>
+            <p style="margin-top:12px;">Guidance from seniors who have already been through it.</p>
+            <button class="btn" onclick="go('login')">Get Started</button>
+          </div>
+          <div class="hint" style="bottom:120px; left:50%; transform:translateX(-50%);">Tap “Get Started”</div>
+        </div>
+
+        <!-- LOGIN -->
+        <div class="page" id="login">
+          <div class="statusbar light"><span>9:41</span><span class="dots"><span>5G</span><span class="bat"></span></span></div>
+          <div class="lc">
+            <h2>Welcome back</h2>
+            <div class="ls">Sign in to connect with your mentors</div>
+            <input class="field" placeholder="Roll number  (e.g. 22i-1234)">
+            <input class="field" type="password" placeholder="Password" value="········">
+            <button class="btn block ghost" style="background:#fff; color:#5b21b6; margin-top:8px;" onclick="enter()">Login</button>
+            <div class="link">Forgot password?&nbsp; · &nbsp;New here? Sign up</div>
+          </div>
+        </div>
+
+        <!-- HOME -->
+        <div class="page" id="home">
+          <div class="statusbar light"><span>9:41</span><span class="dots"><span>5G</span><span class="bat"></span></span></div>
+          <div class="scroll">
+            <div class="appbar tall">
+              <div class="row">
+                <div>
+                  <div class="sub">Assalam-o-Alaikum 👋</div>
+                  <h2>Daniya</h2>
+                </div>
+                <div class="hearts">
+                  <div class="ic" onclick="go('favorites')">♥</div>
+                </div>
+              </div>
+            </div>
+            <div class="body" style="margin-top:-14px;">
+              <div class="sectlbl">Quick access</div>
+              <div class="qgrid">
+                <div class="q" onclick="go('programs')"><div class="qi" style="background:#efe8ff;color:#6d28d9;">📚</div><div class="qt">Programs</div><div class="qd">Courses & resources</div></div>
+                <div class="q" onclick="go('mentors')"><div class="qi" style="background:#e5f4f0;color:#B0532B;">🧑‍🏫</div><div class="qt">Mentors</div><div class="qd">Find a senior</div></div>
+                <div class="q" onclick="go('internships')"><div class="qi" style="background:#fdf0d9;color:#a9791a;">💼</div><div class="qt">Internships</div><div class="qd">Openings & TA</div></div>
+                <div class="q" onclick="openChat('Ibrahim')"><div class="qi" style="background:#ffe9ef;color:#d6336c;">💬</div><div class="qt">Ask a query</div><div class="qd">Chat with seniors</div></div>
+              </div>
+              <div class="sectlbl">Upcoming events</div>
+              <div class="event"><div class="datechip"><span class="dd">14</span><span class="mm">MAR</span></div><div><div class="t" style="font-weight:600;font-size:.9rem;">Research Proposal Workshop</div><div class="d" style="color:var(--muted);font-size:.8rem;">CS Dept · 11:00 AM · Lab 3</div></div></div>
+              <div class="event"><div class="datechip" style="background:var(--teal);"><span class="dd">18</span><span class="mm">MAR</span></div><div><div class="t" style="font-weight:600;font-size:.9rem;">TA Hiring Drive</div><div class="d" style="color:var(--muted);font-size:.8rem;">Open to MS students</div></div></div>
+              <div class="event"><div class="datechip" style="background:var(--gold);"><span class="dd">22</span><span class="mm">MAR</span></div><div><div class="t" style="font-weight:600;font-size:.9rem;">Guest Talk: ML in Industry</div><div class="d" style="color:var(--muted);font-size:.8rem;">Auditorium · 2:00 PM</div></div></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- PROGRAMS -->
+        <div class="page" id="programs">
+          <div class="statusbar light"><span>9:41</span><span class="dots"><span>5G</span><span class="bat"></span></span></div>
+          <div class="scroll">
+            <div class="appbar"><div class="row"><h2>Graduate Programs</h2></div><div class="sub">Choose your program to see courses</div></div>
+            <div class="body" id="programList"></div>
+          </div>
+        </div>
+
+        <!-- COURSES -->
+        <div class="page" id="courses">
+          <div class="statusbar light"><span>9:41</span><span class="dots"><span>5G</span><span class="bat"></span></span></div>
+          <div class="scroll">
+            <div class="appbar"><div class="row"><div class="back" onclick="back()">‹</div><div><h2 id="coursesTitle">Computer Science</h2><div class="sub">MS · Semester courses</div></div></div></div>
+            <div class="tabs">
+              <div class="tab sel" data-tab="core" onclick="switchTab('core')">Core</div>
+              <div class="tab" data-tab="elective" onclick="switchTab('elective')">Elective</div>
+              <div class="tab" data-tab="research" onclick="switchTab('research')">Research Areas</div>
+            </div>
+            <div class="body" id="courseList"></div>
+          </div>
+        </div>
+
+        <!-- COURSE DETAIL -->
+        <div class="page" id="course">
+          <div class="statusbar light"><span>9:41</span><span class="dots"><span>5G</span><span class="bat"></span></span></div>
+          <div class="scroll">
+            <div class="appbar tall"><div class="row"><div class="back" onclick="back()">‹</div><div><h2 id="courseTitle">Course</h2><div class="sub" id="courseCode">Shared by seniors</div></div><div class="hearts"><div class="ic" id="courseFav" onclick="toggleFav(currentCourse)">♡</div></div></div></div>
+            <div class="body" style="margin-top:-14px;">
+              <div class="sectlbl">Downloadable resources</div>
+              <div id="resList"></div>
+              <div class="sectlbl">Need help with this course?</div>
+              <div class="card tap rowc" onclick="openChat('Ibrahim')"><div class="avatar" style="background:#6d28d9;">IB</div><div><div class="t">Ask a mentor</div><div class="d">Ibrahim · took this course last year</div></div><div class="chev">›</div></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- INTERNSHIPS -->
+        <div class="page" id="internships">
+          <div class="statusbar light"><span>9:41</span><span class="dots"><span>5G</span><span class="bat"></span></span></div>
+          <div class="scroll">
+            <div class="appbar"><div class="row"><h2>Internships &amp; TA</h2></div><div class="sub">Openings shared by seniors</div></div>
+            <div class="body" id="internList"></div>
+          </div>
+        </div>
+
+        <!-- MENTORS -->
+        <div class="page" id="mentors">
+          <div class="statusbar light"><span>9:41</span><span class="dots"><span>5G</span><span class="bat"></span></span></div>
+          <div class="scroll">
+            <div class="appbar"><div class="row"><h2>Find a Mentor</h2></div><div class="sub">Matched by research area &amp; stage</div></div>
+            <div class="body" id="mentorList"></div>
+          </div>
+        </div>
+
+        <!-- MENTOR PROFILE -->
+        <div class="page" id="mentor">
+          <div class="statusbar light"><span>9:41</span><span class="dots"><span>5G</span><span class="bat"></span></span></div>
+          <div class="scroll">
+            <div class="appbar tall"><div class="row"><div class="back" onclick="back()">‹</div><h2>Mentor</h2></div></div>
+            <div class="body" style="margin-top:-16px;" id="mentorBody"></div>
+          </div>
+        </div>
+
+        <!-- CHAT LIST -->
+        <div class="page" id="chatlist">
+          <div class="statusbar light"><span>9:41</span><span class="dots"><span>5G</span><span class="bat"></span></span></div>
+          <div class="scroll">
+            <div class="appbar"><div class="row"><h2>Messages</h2></div><div class="sub">Your senior mentors</div></div>
+            <div class="body" id="threadList"></div>
+          </div>
+        </div>
+
+        <!-- CHAT -->
+        <div class="page" id="chat">
+          <div class="statusbar light"><span>9:41</span><span class="dots"><span>5G</span><span class="bat"></span></span></div>
+          <div class="appbar"><div class="row"><div class="back" onclick="back()">‹</div><div class="avatar" id="chatAv" style="width:36px;height:36px;background:#6d28d9;">IB</div><div><h2 id="chatName" style="font-size:1rem;">Ibrahim</h2><div class="sub" id="chatStatus">Online · replies fast</div></div></div></div>
+          <div class="chatwrap">
+            <div class="solved" onclick="pushSolved()">📌 See already-solved queries for this topic</div>
+            <div class="msgs" id="msgs"></div>
+            <div class="chatin"><input id="chatInput" placeholder="Type your question…" onkeydown="if(event.key==='Enter')send()"><button onclick="send()">➤</button></div>
+          </div>
+        </div>
+
+        <!-- FAVORITES -->
+        <div class="page" id="favorites">
+          <div class="statusbar light"><span>9:41</span><span class="dots"><span>5G</span><span class="bat"></span></span></div>
+          <div class="scroll">
+            <div class="appbar"><div class="row"><div class="back" onclick="back()">‹</div><h2>Saved</h2></div><div class="sub">Your bookmarked courses</div></div>
+            <div class="body" id="favList"></div>
+          </div>
+        </div>
+
+      </div><!-- viewport -->
+
+      <!-- bottom nav -->
+      <div class="tabbar" id="tabbar" style="display:none;">
+        <div class="nav sel" data-root="home" onclick="tabTo('home')"><svg viewBox="0 0 24 24"><path d="M3 11l9-8 9 8"/><path d="M5 10v10h14V10"/></svg>Home</div>
+        <div class="nav" data-root="programs" onclick="tabTo('programs')"><svg viewBox="0 0 24 24"><path d="M4 5h16v14H4z"/><path d="M4 9h16M9 5v14"/></svg>Programs</div>
+        <div class="nav" data-root="mentors" onclick="tabTo('mentors')"><svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3"/><path d="M4 20c0-3 2.5-5 5-5s5 2 5 5"/><circle cx="17" cy="9" r="2.2"/><path d="M15 20c0-2.5 1.5-4 4-4"/></svg>Mentors</div>
+        <div class="nav" data-root="chatlist" onclick="tabTo('chatlist')"><svg viewBox="0 0 24 24"><path d="M21 15a3 3 0 0 1-3 3H8l-5 4V6a3 3 0 0 1 3-3h12a3 3 0 0 1 3 3z"/></svg>Chat</div>
+      </div>
+
+      <div class="toast" id="toast"></div>
+    </div>
+  </div>
+
+  <div class="cap">Prototype · in-browser · no data leaves this page</div>
+
+<script>
+/* ---------- data ---------- */
+const PROGRAMS = [
+  {id:'cs', name:'Computer Science', desc:'MS · AI, systems, theory', color:'#6d28d9'},
+  {id:'ds', name:'Data Science', desc:'MS · ML, analytics, big data', color:'#B0532B'},
+  {id:'se', name:'Software Engineering', desc:'MS · architecture, quality', color:'#a9791a'},
+  {id:'cns', name:'Computer & Network Security', desc:'MS · security, networks', color:'#d6336c'},
+];
+const COURSES = {
+  core:[
+    {id:'aca', name:'Advanced Computer Architecture', code:'CS-501'},
+    {id:'aaa', name:'Advanced Algorithms Analysis', code:'CS-503'},
+    {id:'aos', name:'Advanced Operating Systems', code:'CS-505'},
+  ],
+  elective:[
+    {id:'ml', name:'Machine Learning', code:'CS-521'},
+    {id:'dm', name:'Data Mining', code:'CS-523'},
+    {id:'hci', name:'Human-Computer Interaction', code:'CS-540'},
+  ],
+  research:['Machine Learning','Human-Computer Interaction','Computer Vision','Natural Language Processing','Networks & Security','Data Science']
+};
+const RESOURCES = [
+  {name:'Assignment 1 — Problem Set', type:'PDF'},
+  {name:'Past Paper (Mid 2019)', type:'PDF'},
+  {name:'Project Report Template', type:'DOCX'},
+  {name:'Lecture Notes — Week 1-6', type:'PDF'},
+];
+const MENTORS = [
+  {id:'ibrahim', name:'Ibrahim', init:'IB', color:'#6d28d9', area:'Machine Learning · Thesis', sem:'Final year', on:true},
+  {id:'sara', name:'Sara', init:'SA', color:'#B0532B', area:'HCI / UX Research', sem:'3rd semester', on:true},
+  {id:'bilal', name:'Bilal', init:'BL', color:'#a9791a', area:'Networks & Security', sem:'Final year', on:false},
+  {id:'ayesha', name:'Ayesha', init:'AY', color:'#d6336c', area:'Data Science · Internships', sem:'2nd semester', on:true},
+];
+const INTERNS = [
+  {r:'Software Engineering Intern', c:'Techlogix', t:'On-site · Lahore', tag:'on'},
+  {r:'Data Science Intern', c:'Afiniti', t:'Hybrid · Islamabad', tag:'on'},
+  {r:'Research Assistant (TA)', c:'FAST CS Dept', t:'Part-time · Campus', tag:'soon'},
+  {r:'Frontend Intern', c:'Systems Ltd', t:'Remote', tag:'on'},
+];
+const SOLVED = [
+  "How do I choose electives for an ML research track?",
+  "What format does the thesis proposal follow?",
+  "Where can I find past papers for Advanced Architecture?"
+];
+
+/* ---------- router ---------- */
+const ROOTS = ['home','programs','mentors','chatlist'];
+let stack = ['splash'];
+let currentTab = 'core';
+let currentCourse = null;
+let favs = new Set();
+let chatWith = 'Ibrahim';
+
+function render(){
+  const id = stack[stack.length-1];
+  document.querySelectorAll('.page').forEach(p=>p.classList.toggle('active', p.id===id));
+  const tb = document.getElementById('tabbar');
+  const showTab = ROOTS.includes(id);
+  tb.style.display = (id==='splash'||id==='login') ? 'none' : 'flex';
+  // sync active nav to nearest root
+  const rootMap = {home:'home',programs:'programs',courses:'programs',course:'programs',internships:'home',mentors:'mentors',mentor:'mentors',chatlist:'chatlist',chat:'chatlist',favorites:'home'};
+  document.querySelectorAll('.tabbar .nav').forEach(n=>n.classList.toggle('sel', n.dataset.root===rootMap[id]));
+  const sc = document.querySelector('#'+id+' .scroll'); if(sc) sc.scrollTop=0;
+}
+function go(id){ stack.push(id); render(); }
+function back(){ if(stack.length>1){ stack.pop(); render(); } }
+function tabTo(root){ stack = [root]; render(); }
+function enter(){ stack=['home']; render(); }
+
+/* ---------- builders ---------- */
+function programList(){
+  document.getElementById('programList').innerHTML = PROGRAMS.map(p=>`
+    <div class="card tap rowc" onclick="openProgram('${p.id}','${p.name}')">
+      <div class="avatar" style="background:${p.color}">${p.name.split(' ').map(w=>w[0]).slice(0,2).join('')}</div>
+      <div><div class="t">${p.name}</div><div class="d">${p.desc}</div></div><div class="chev">›</div>
+    </div>`).join('');
+}
+function openProgram(id,name){ document.getElementById('coursesTitle').textContent=name; currentTab='core'; go('courses'); buildCourses(); syncTabs(); }
+function syncTabs(){ document.querySelectorAll('#courses .tab').forEach(t=>t.classList.toggle('sel', t.dataset.tab===currentTab)); }
+function switchTab(t){ currentTab=t; syncTabs(); buildCourses(); }
+function buildCourses(){
+  const el = document.getElementById('courseList');
+  if(currentTab==='research'){
+    el.innerHTML = `<div class="sectlbl">Active research areas</div><div class="card" style="cursor:default">${COURSES.research.map(a=>`<span class="pill area">${a}</span>`).join('')}</div>
+    <div class="d" style="color:var(--muted);font-size:.82rem;padding:4px;">Tap Mentors to connect with a senior in any of these areas.</div>`;
+    return;
+  }
+  el.innerHTML = COURSES[currentTab].map(c=>`
+    <div class="card tap rowc" onclick="openCourse('${c.id}','${c.name.replace(/'/g,"")}','${c.code}')">
+      <div class="avatar" style="background:#efe8ff;color:#6d28d9;font-size:.8rem;">${c.code.split('-')[1]}</div>
+      <div><div class="t">${c.name}</div><div class="d">${c.code} · resources shared</div></div><div class="chev">›</div>
+    </div>`).join('');
+}
+function openCourse(id,name,code){ currentCourse={id,name}; document.getElementById('courseTitle').textContent=name; document.getElementById('courseCode').textContent=code+' · shared by seniors'; buildRes(); syncFav(); go('course'); }
+function buildRes(){
+  document.getElementById('resList').innerHTML = RESOURCES.map(r=>`
+    <div class="res"><div class="fi">${r.type}</div><div><div class="t" style="font-size:.88rem;font-weight:600;">${r.name}</div><div class="d" style="font-size:.76rem;color:var(--muted);">Uploaded by a senior</div></div>
+    <div class="dl" onclick="toast('⬇ ${r.type} downloaded')">↓</div></div>`).join('');
+}
+function toggleFav(c){ if(!c) return; if(favs.has(c.id)){favs.delete(c.id);} else {favs.add(c.id); toast('♥ Saved to favorites');} syncFav(); }
+function syncFav(){ const f=document.getElementById('courseFav'); if(currentCourse){ f.textContent = favs.has(currentCourse.id)?'♥':'♡'; } }
+function internList(){
+  document.getElementById('internList').innerHTML = INTERNS.map(i=>`
+    <div class="card rowc" style="cursor:default">
+      <div class="avatar" style="background:#fdf0d9;color:#a9791a;font-size:.8rem;">${i.c[0]}</div>
+      <div style="flex:1"><div class="t">${i.r}</div><div class="d">${i.c} · ${i.t}</div></div>
+      <span class="pill ${i.tag==='on'?'on':'soon'}">${i.tag==='on'?'Open':'Soon'}</span>
+    </div>`).join('');
+}
+function mentorList(){
+  document.getElementById('mentorList').innerHTML = MENTORS.map(m=>`
+    <div class="card tap rowc" onclick="openMentor('${m.id}')">
+      <div class="avatar" style="background:${m.color}">${m.init}</div>
+      <div style="flex:1"><div class="t">${m.name}</div><div class="d">${m.area}</div></div>
+      <span class="pill ${m.on?'on':'soon'}">${m.on?'Online':'Away'}</span>
+    </div>`).join('');
+}
+function openMentor(id){
+  const m = MENTORS.find(x=>x.id===id);
+  document.getElementById('mentorBody').innerHTML = `
+    <div style="text-align:center; padding:10px 0 6px;">
+      <div class="avatar" style="width:78px;height:78px;font-size:1.6rem;margin:0 auto;background:${m.color}">${m.init}</div>
+      <div style="font-weight:700;font-size:1.2rem;margin-top:10px;">${m.name}</div>
+      <div style="color:var(--muted);font-size:.85rem;">${m.sem} · ${m.area}</div>
+      <span class="pill ${m.on?'on':'soon'}" style="margin-top:8px;">${m.on?'Online now':'Replies later'}</span>
+    </div>
+    <div class="sectlbl">Can help with</div>
+    <div class="card" style="cursor:default">${m.area.split(' · ').map(a=>`<span class="pill area">${a}</span>`).join('')}<span class="pill area">Course selection</span><span class="pill area">Proposal review</span></div>
+    <button class="btn block" style="background:${m.color};color:#fff;margin-top:14px;" onclick="openChat('${m.name}','${m.init}','${m.color}')">Message ${m.name}</button>`;
+  go('mentor');
+}
+function threadList(){
+  document.getElementById('threadList').innerHTML = MENTORS.map(m=>`
+    <div class="card tap rowc" onclick="openChat('${m.name}','${m.init}','${m.color}')">
+      <div class="avatar" style="background:${m.color}">${m.init}</div>
+      <div style="flex:1"><div class="t">${m.name}</div><div class="d">Tap to open conversation</div></div>
+      <span class="pill ${m.on?'on':'soon'}">${m.on?'●':'○'}</span>
+    </div>`).join('');
+}
+function favList(){
+  const items=[...favs].map(id=>{ for(const k in COURSES){ if(Array.isArray(COURSES[k])&&k!=='research'){ const c=COURSES[k].find(x=>x.id===id); if(c) return c; } } return null;}).filter(Boolean);
+  const el=document.getElementById('favList');
+  el.innerHTML = items.length? items.map(c=>`<div class="card rowc" style="cursor:default"><div class="avatar" style="background:#efe8ff;color:#6d28d9;font-size:.8rem;">${c.code.split('-')[1]}</div><div><div class="t">${c.name}</div><div class="d">${c.code}</div></div></div>`).join('')
+    : `<div style="text-align:center;color:var(--muted);padding:40px 20px;font-size:.88rem;">No saved courses yet.<br>Open a course and tap ♡ to save it here.</div>`;
+}
+
+/* ---------- chat ---------- */
+let chatColor='#6d28d9', chatInit='IB';
+function openChat(name,init,color){
+  chatWith=name; chatInit=init||'IB'; chatColor=color||'#6d28d9';
+  document.getElementById('chatName').textContent=name;
+  document.getElementById('chatAv').textContent=chatInit;
+  document.getElementById('chatAv').style.background=chatColor;
+  document.getElementById('msgs').innerHTML = `<div class="bubble them">Assalam-o-Alaikum! I'm ${name} 👋 How can I help you today?</div>`;
+  go('chat');
+}
+function bubble(text,who){ const b=document.createElement('div'); b.className='bubble '+who; b.textContent=text; const m=document.getElementById('msgs'); m.appendChild(b); m.scrollTop=m.scrollHeight; }
+function send(){
+  const i=document.getElementById('chatInput'); const v=i.value.trim(); if(!v) return; bubble(v,'me'); i.value='';
+  const replies=["Good question! Let me share what worked for me.","Sure, I can guide you on that. Are you free this week?","I took that course last semester, I'll send you my notes.","Let's break it down step by step."];
+  setTimeout(()=>bubble(replies[Math.floor(Math.random()*replies.length)],'them'),650);
+}
+function pushSolved(){ bubble(SOLVED[Math.floor(Math.random()*SOLVED.length)],'me'); setTimeout(()=>bubble("Yes, that one comes up a lot, here's the short answer, then ask me if you need more.",'them'),650); }
+
+/* ---------- toast ---------- */
+let tT; function toast(msg){ const t=document.getElementById('toast'); t.textContent=msg; t.classList.add('show'); clearTimeout(tT); tT=setTimeout(()=>t.classList.remove('show'),1600); }
+
+/* init */
+programList(); internList(); mentorList(); threadList();
+document.querySelectorAll('.tabbar .nav').forEach(n=>{ const r=n.dataset.root; n.addEventListener('click',()=>{ if(r==='programs')programList(); if(r==='mentors')mentorList(); if(r==='chatlist')threadList(); }); });
+// build favorites when opened
+const _go=go; go=function(id){ if(id==='favorites')favList(); if(id==='internships')internList(); if(id==='mentors')mentorList(); _go(id); };
+render();
+</script>
+
+
+
+
+
+<footer class="site-contact">
+  <h2 class="sc-h">Contact</h2>
+  <p class="sc-open">Open to UX Researcher and research roles, in industry or academia, across HCI/UX and Human-Centered AI.</p>
+  <div class="sc-icons">
+    <a class="icon-link" href="mailto:sabina.akram93@gmail.com" aria-label="Email" title="Email"><svg viewBox="0 0 24 24"><path d="M2 4h20v16H2V4zm2 2.4V6h.01L12 12l7.99-6H4v.4zM4 8.24V18h16V8.24l-7.4 5.55a1 1 0 01-1.2 0L4 8.24z"/></svg></a>
+      <a class="icon-link" href="https://www.linkedin.com/in/sabina-akram-4a81a82b5/" target="_blank" rel="noopener" aria-label="LinkedIn" title="LinkedIn"><svg viewBox="0 0 24 24"><path d="M20.45 20.45h-3.56v-5.57c0-1.33-.02-3.04-1.85-3.04-1.85 0-2.14 1.45-2.14 2.94v5.67H9.34V9h3.41v1.56h.05c.48-.9 1.64-1.85 3.38-1.85 3.61 0 4.28 2.38 4.28 5.47v6.27zM5.34 7.43a2.07 2.07 0 11.02-4.14 2.07 2.07 0 01-.02 4.14zM7.12 20.45H3.56V9h3.56v11.45z"/></svg></a>
+      <a class="icon-link" href="https://scholar.google.it/citations?user=oQLPmzQAAAAJ&amp;hl=en" target="_blank" rel="noopener" aria-label="Google Scholar" title="Google Scholar"><svg viewBox="0 0 24 24"><path d="M12 3L1 9l11 6 9-4.91V17h2V9L12 3zm0 13.5L4.5 12.5V15.5c0 2.21 3.36 4 7.5 4s7.5-1.79 7.5-4v-3l-7.5 4z"/></svg></a>
+      <a class="icon-link" href="https://www.dropbox.com/scl/fi/iunfyuym7qgq5c319oc7s/Sabina_Akram_CV2026.pdf?rlkey=mj0akbofarl5u62cxw3u5yzgs&amp;st=3i12pxtq&amp;dl=0" target="_blank" rel="noopener" aria-label="CV (PDF)" title="CV (PDF)"><svg viewBox="0 0 24 24"><path d="M6 2h9l5 5v15H6V2zm8 1.5V8h4.5L14 3.5zM8 13h8v1.6H8V13zm0 3.2h8v1.6H8v-1.6zM8 9.8h4v1.6H8V9.8z"/></svg></a>
+  </div>
+  <div class="sc-note">Bari, Italy &middot; &copy; Sabina Akram</div>
+</footer>
+</body>
+</html>
